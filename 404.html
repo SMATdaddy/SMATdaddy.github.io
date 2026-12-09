@@ -1,0 +1,85 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="robots" content="noindex">
+  <title>Found this container?</title>
+  <link rel="stylesheet" href="/style.css">
+  <script src="/config.js"></script>
+</head>
+<body>
+  <main>
+    <!-- Label and NFC tag links: /q/<inventory id>/<code>. People with the app installed
+         never see this page: iOS opens the app instead (see /.well-known/apple-app-site-association). -->
+    <div class="card" id="found" hidden>
+      <h1>Found this container?</h1>
+      <p>It holds a scent training aid<span id="code-line" hidden> labelled <span class="code" id="code"></span></span>.</p>
+      <p class="warn">Please don't open it.</p>
+      <div id="contact" hidden>
+        <p id="message"></p>
+        <h2>Please contact</h2>
+        <ul class="contact">
+          <li id="name"></li>
+          <li id="phone-row" hidden><a class="btn" id="phone"></a></li>
+          <li id="email-row" hidden><a class="btn" id="email"></a></li>
+        </ul>
+      </div>
+      <p id="loading" class="muted">Looking up the owner's contact details…</p>
+      <p id="none" class="muted" hidden>Contact information is not available for this container. Please leave it where you found it, or hand it to local police.</p>
+      <footer class="muted">Have Scent Inventory and access to this inventory? Open this link on your iPhone to go straight to the source.</footer>
+    </div>
+
+    <div class="card" id="notfound" hidden>
+      <h1>Page not found</h1>
+      <p><a href="/">Go to the home page</a></p>
+    </div>
+  </main>
+
+  <script>
+    (function () {
+      var $ = function (id) { return document.getElementById(id); };
+      var m = location.pathname.match(/^\/q\/([0-9a-fA-F-]{36})\/([^/]+)\/?$/);
+      if (!m) { $('notfound').hidden = false; return; }
+
+      var inventoryId = m[1].toLowerCase();
+      var code = '';
+      try { code = decodeURIComponent(m[2]); } catch (e) { code = ''; }
+      $('found').hidden = false;
+      if (code) { $('code').textContent = code; $('code-line').hidden = false; }
+
+      function noContact() { $('loading').hidden = true; $('none').hidden = false; }
+
+      var cfg = window.FOUND_CONFIG || {};
+      if (!cfg.ckAPIToken) { noContact(); return; }
+
+      var url = 'https://api.apple-cloudkit.com/database/1/' + encodeURIComponent(cfg.container) + '/'
+        + encodeURIComponent(cfg.environment) + '/public/records/lookup?ckAPIToken=' + encodeURIComponent(cfg.ckAPIToken);
+      fetch(url, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ records: [{ recordName: inventoryId }] }),
+      })
+        .then(function (r) { return r.ok ? r.json() : Promise.reject(r.status); })
+        .then(function (data) {
+          var rec = data && data.records && data.records[0];
+          var f = (rec && rec.recordType === 'ContactCard' && rec.fields) || null;
+          var val = function (k) { return f && f[k] && typeof f[k].value === 'string' ? f[k].value.trim() : ''; };
+          var name = val('name'), phone = val('phone'), email = val('email'), message = val('message');
+          if (!name || (!phone && !email)) { noContact(); return; }
+          $('name').textContent = name;
+          if (message) $('message').textContent = message;
+          if (phone) { $('phone').textContent = 'Call ' + phone; $('phone').href = 'tel:' + phone.replace(/[^0-9+]/g, ''); $('phone-row').hidden = false; }
+          if (email && /^[^\s@<>"?&]+@[^\s@<>"?&]+$/.test(email)) {
+            $('email').textContent = 'Email ' + email;
+            $('email').href = 'mailto:' + email + '?subject=' + encodeURIComponent('Found container' + (code ? ' ' + code : ''));
+            $('email-row').hidden = false;
+          }
+          $('loading').hidden = true;
+          $('contact').hidden = false;
+        })
+        .catch(noContact);
+    })();
+  </script>
+</body>
+</html>

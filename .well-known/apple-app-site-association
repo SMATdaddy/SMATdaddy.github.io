@@ -1,0 +1,12 @@
+{
+  "applinks": {
+    "details": [
+      {
+        "appIDs": ["LY47F82L8K.com.smatzone.ScentInventory"],
+        "components": [
+          { "/": "/q/*", "comment": "Scent Inventory container labels and NFC tags" }
+        ]
+      }
+    ]
+  }
+}
