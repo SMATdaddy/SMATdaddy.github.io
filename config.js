@@ -7,5 +7,5 @@
 window.FOUND_CONFIG = {
   container: 'iCloud.com.smatzone.ScentInventory',
   environment: 'production',
-  ckAPIToken: '',
+  ckAPIToken: '4973b88cdeed34c80a1b1644077a40cd1a8eec0dbb2c1de8ba4f6b340ee8bd0d',
 };
